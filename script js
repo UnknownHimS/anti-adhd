@@ -1,39 +1,48 @@
-// ---------- AI PROMPT (the "formula") ----------
-function buildPrompt(topic, nNotes, nQuiz) {
-  return `Make a study lesson about: ${topic}
+// ================= THE FORMULA (copied by the button) =================
+const PROMPT = `Make me a study lesson. TOPIC: (write your topic here, e.g. HTML basics)
 
-Reply with ONLY valid JSON (no markdown, no extra words) in exactly this shape:
+Reply with ONLY valid JSON. No markdown, no extra words. Use exactly this shape:
+
 {
   "title": "lesson title",
   "notes": [
-    { "title": "short title", "text": "2-3 simple sentences, easy to read out loud" }
+    {
+      "title": "short title",
+      "text": "2-3 simple sentences, easy to read out loud",
+      "emoji": "one emoji that matches the idea",
+      "image": "",
+      "code": "",
+      "demo": "",
+      "tip": "one short friendly tip"
+    }
   ],
   "quiz": [
-    { "question": "...", "options": ["A", "B", "C", "D"], "answer": 0, "explain": "one sentence why" }
+    {
+      "question": "...",
+      "options": ["A", "B", "C", "D"],
+      "answer": 0,
+      "explain": "one sentence why"
+    }
   ]
 }
 
 Rules:
-- exactly ${nNotes} notes and ${nQuiz} quiz questions
-- "answer" is the index (0-3) of the correct option
-- notes must be short, simple, beginner friendly
-- the quiz must only test things taught in the notes`;
-}
+- Make 15 notes and 15 quiz questions.
+- Explain like I'm a beginner with a short attention span.
+- "emoji": always fill it in. It pops up on screen.
+- "image": a direct image link ending in .jpg or .png. Leave "" if you are not sure it exists.
+- "code": an example to show as text (code, formula, or steps). Leave "" if not needed.
+- "demo": if the topic is HTML/CSS, put a tiny working HTML snippet here and it will run live. Otherwise "".
+- "answer" is the position of the correct option, starting from 0.
+- The quiz may only test things taught in the notes.`;
 
-// ---------- MOMMY VOICE ----------
-const praise = [
-  "That's my smart baby!", "See? I knew you had it.", "Correct, sweetie. Proud of you.",
-  "Yes! Gold star for you.", "Look at you go, honey."
-];
-const roasts = [
-  "Oh sweetie, no. We literally just read that.", "Honey... were you even listening?",
-  "Wrong. Deep breath. Try to focus, baby.", "Mommy is not mad, just disappointed.",
-  "Did your brain buffer? It's okay, we'll fix it."
-];
+// ================= MOMMY VOICE =================
+const praise = ["That's my smart baby!", "See? I knew you had it.", "Correct, sweetie. Proud of you.", "Yes! Gold star for you.", "Look at you go, honey."];
+const roasts = ["Oh sweetie, no. We literally just read that.", "Honey... were you even listening?", "Wrong. Deep breath. Focus, baby.", "Mommy is not mad, just disappointed.", "Did your brain buffer? It's okay, we'll fix it."];
 const verdicts = [
   [100, "Perfect score. Mommy is crying proud tears."],
   [80,  "So good, baby. A few slips, but you're doing great."],
-  [50,  "Okay, not bad, not great. Read the notes again and come back."],
+  [50,  "Not bad, not great. Read the notes again and come back."],
   [20,  "Sweetie. I love you, but we need to go over the notes again."],
   [0,   "Were you on your phone the whole time? Back to the notes, young one."]
 ];
@@ -42,28 +51,23 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 let voice = null;
 function loadVoice() {
   const list = speechSynthesis.getVoices();
-  voice = list.find(v => /female|samantha|zira|google uk english female|karen|serena/i.test(v.name))
-       || list.find(v => v.lang.startsWith("en")) || null;
+  voice = list.find(v => /female|samantha|zira|karen|serena/i.test(v.name)) || list.find(v => v.lang.startsWith("en")) || null;
 }
-if ("speechSynthesis" in window) {
-  loadVoice();
-  speechSynthesis.onvoiceschanged = loadVoice;
-}
+if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
 function say(text) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   if (voice) u.voice = voice;
-  u.pitch = 1.25;   // softer, higher
-  u.rate = 0.92;    // slower, calmer
+  u.pitch = 1.25;
+  u.rate = 0.92;
   speechSynthesis.speak(u);
 }
 
-// ---------- HELPERS ----------
+// ================= HELPERS =================
 const $ = id => document.getElementById(id);
-const screens = ["setup", "notes", "quiz", "result"];
 function show(name) {
-  screens.forEach(s => $(s).classList.toggle("hidden", s !== name));
+  ["setup", "notes", "quiz", "result"].forEach(s => $(s).classList.toggle("hidden", s !== name));
   window.scrollTo(0, 0);
 }
 function youtubeId(url) {
@@ -71,36 +75,42 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 function parseLesson(raw) {
-  const clean = raw.replace(/```json|```/g, "").trim();
-  const data = JSON.parse(clean);
-  if (!Array.isArray(data.notes) || !data.notes.length) throw new Error('Missing "notes" list.');
-  if (!Array.isArray(data.quiz) || !data.quiz.length) throw new Error('Missing "quiz" list.');
+  const data = JSON.parse(raw.replace(/```json|```/g, "").trim());
+  if (!Array.isArray(data.notes) || !data.notes.length) throw new Error('no "notes" found');
+  if (!Array.isArray(data.quiz) || !data.quiz.length) throw new Error('no "quiz" found');
   data.quiz.forEach((q, i) => {
-    if (!q.question || !Array.isArray(q.options) || typeof q.answer !== "number" || !q.options[q.answer])
-      throw new Error(`Quiz question ${i + 1} is broken (check "options" and "answer").`);
+    if (!q.question || !Array.isArray(q.options) || !q.options[q.answer])
+      throw new Error(`quiz question ${i + 1} has a bad "options" or "answer"`);
   });
   return data;
 }
+function setOptional(el, value, fn) {
+  if (value) { fn(el, value); el.classList.remove("hidden"); }
+  else el.classList.add("hidden");
+}
 
-// ---------- STATE ----------
-let lesson = null, noteIdx = 0, qIdx = 0, score = 0;
+let lesson, noteIdx = 0, qIdx = 0, score = 0;
 
-// ---------- SETUP ----------
+// ================= SETUP =================
 $("copy-prompt").onclick = async () => {
-  const p = buildPrompt($("topic").value || "HTML basics", $("n-notes").value, $("n-quiz").value);
-  try { await navigator.clipboard.writeText(p); $("copy-prompt").textContent = "Copied! Paste it into your AI"; }
-  catch { $("json-input").value = p; $("copy-prompt").textContent = "Copy it from the box below"; }
-  setTimeout(() => $("copy-prompt").textContent = "Copy AI prompt", 3000);
+  try {
+    await navigator.clipboard.writeText(PROMPT);
+    $("copy-prompt").textContent = "Copied!";
+  } catch {
+    $("json-input").value = PROMPT;
+    $("copy-prompt").textContent = "Copy it from the box below";
+  }
+  setTimeout(() => $("copy-prompt").textContent = "Copy prompt", 2500);
 };
 
 $("start").onclick = () => {
   $("error").textContent = "";
   try { lesson = parseLesson($("json-input").value); }
-  catch (e) { $("error").textContent = "Couldn't read that: " + e.message; return; }
+  catch (e) { $("error").textContent = "Can't read it: " + e.message + ". Ask the AI to fix the JSON."; return; }
 
   const id = youtubeId($("yt-url").value);
   if (id) {
-    $("yt").src = `https://www.youtube-nocookie.com/embed/${id}`;
+    $("yt").src = "https://www.youtube-nocookie.com/embed/" + id;
     $("video-bar").classList.remove("hidden");
   }
   noteIdx = 0;
@@ -108,34 +118,41 @@ $("start").onclick = () => {
   show("notes");
 };
 
-$("toggle-video").onclick = () => {
-  const bar = $("video-bar");
-  bar.classList.toggle("collapsed");
-  $("toggle-video").textContent = bar.classList.contains("collapsed") ? "Show video" : "Hide video";
-};
-
-// ---------- NOTES ----------
+// ================= NOTES =================
 function showNote() {
   const n = lesson.notes[noteIdx];
   $("note-progress").textContent = `Note ${noteIdx + 1} of ${lesson.notes.length}`;
   $("note-title").textContent = n.title || "";
-  $("note-text").textContent = n.text;
+  $("note-text").textContent = n.text || "";
+
+  // emoji pops every time
+  const em = $("note-emoji");
+  em.textContent = n.emoji || "";
+  em.classList.remove("pop");
+  void em.offsetWidth;
+  em.classList.add("pop");
+
+  setOptional($("note-img"), n.image, (el, v) => { el.src = v; el.onerror = () => el.classList.add("hidden"); });
+  setOptional($("note-code"), n.code, (el, v) => el.textContent = v);
+  setOptional($("note-demo"), n.demo, (el, v) => el.srcdoc = v);
+  setOptional($("note-tip"), n.tip, (el, v) => el.textContent = "Mommy tip: " + v);
+
   $("note-prev").disabled = noteIdx === 0;
   $("note-next").textContent = noteIdx === lesson.notes.length - 1 ? "Start quiz" : "Next";
-  if ($("auto-read").checked) readNote();
+  readNote();
 }
 function readNote() {
   const n = lesson.notes[noteIdx];
-  say(`${n.title ? n.title + ". " : ""}${n.text}`);
+  say(`${n.title || ""}. ${n.text || ""} ${n.tip || ""}`);
 }
 $("note-read").onclick = readNote;
 $("note-prev").onclick = () => { noteIdx--; showNote(); };
 $("note-next").onclick = () => {
   if (noteIdx < lesson.notes.length - 1) { noteIdx++; showNote(); }
-  else { speechSynthesis.cancel(); startQuiz(); }
+  else startQuiz();
 };
 
-// ---------- QUIZ ----------
+// ================= QUIZ =================
 function startQuiz() {
   qIdx = 0; score = 0;
   say("Okay baby, quiz time. No peeking.");
@@ -149,13 +166,12 @@ function showQuestion() {
   $("q-feedback").textContent = "";
   $("q-feedback").className = "feedback";
   $("q-next").classList.add("hidden");
-  const box = $("q-options");
-  box.innerHTML = "";
+  $("q-options").innerHTML = "";
   q.options.forEach((opt, i) => {
     const b = document.createElement("button");
     b.textContent = opt;
     b.onclick = () => answer(i);
-    box.appendChild(b);
+    $("q-options").appendChild(b);
   });
 }
 function answer(i) {
@@ -168,11 +184,10 @@ function answer(i) {
   });
   if (ok) score++;
   const line = ok ? pick(praise) : pick(roasts);
-  const fb = $("q-feedback");
-  fb.textContent = line + (q.explain ? " " + q.explain : "");
-  fb.classList.add(ok ? "good" : "bad");
+  $("q-feedback").textContent = line + " " + (q.explain || "");
+  $("q-feedback").classList.add(ok ? "good" : "bad");
   say(line + " " + (q.explain || ""));
-  $("q-next").textContent = qIdx === lesson.quiz.length - 1 ? "See result" : "Next question";
+  $("q-next").textContent = qIdx === lesson.quiz.length - 1 ? "See result" : "Next";
   $("q-next").classList.remove("hidden");
 }
 $("q-next").onclick = () => {
@@ -180,11 +195,11 @@ $("q-next").onclick = () => {
   else showResult();
 };
 
-// ---------- RESULT ----------
+// ================= RESULT =================
 function showResult() {
-  const pct = Math.round((score / lesson.quiz.length) * 100);
-  $("score").textContent = `${score} / ${lesson.quiz.length}`;
+  const pct = Math.round(score / lesson.quiz.length * 100);
   const v = verdicts.find(([min]) => pct >= min)[1];
+  $("score").textContent = `${score} / ${lesson.quiz.length}`;
   $("verdict").textContent = v;
   say(v);
   show("result");
