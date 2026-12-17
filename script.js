@@ -1,3 +1,5 @@
+const $ = id => document.getElementById(id);
+
 // ================= THE FORMULA (copied by the button) =================
 const PROMPT = `Make me a study lesson. TOPIC: (write your topic here, e.g. algebra basics)
 
@@ -317,3 +319,4 @@ function showResult() {
 }
 $("retry").onclick = startQuiz;
 $("restart").onclick = () => { speechSynthesis.cancel(); show("setup"); };
+  
