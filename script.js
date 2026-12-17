@@ -36,11 +36,13 @@ Rules:
 - "answer" is the position of the correct option, starting from 0.
 - The quiz may only test things taught in the notes.`;
 
+const $ = id => document.getElementById(id);
+
 // ================= MOMMY VOICE =================
 const praise = ["That's my smart baby!", "See? I knew you had it.", "Correct, sweetie. Proud of you.", "Yes! Gold star for you.", "Look at you go, honey."];
-const roasts = ["Oh sweetie, no. We literally just read that.", "Honey... were you even listening?", "Wrong. Deep breath. Focus, baby.", "Mommy is not mad, just disappointed.", "Did your brain buffer? It's okay, we'll fix it."];
+const roasts = ["Oh sweetie, no. We literally just read that.", "Honey... were you even listening?", "Wrong. Deep breath. Focus, baby.", "I'm not mad, just disappointed.", "Did your brain buffer? It's okay, we'll fix it."];
 const verdicts = [
-  [100, "Perfect score. Mommy is crying proud tears."],
+  [100, "Perfect score. I'm crying proud tears."],
   [80,  "So good, baby. A few slips, but you're doing great."],
   [50,  "Not bad, not great. Read the notes again and come back."],
   [20,  "Sweetie. I love you, but we need to go over the notes again."],
@@ -49,23 +51,37 @@ const verdicts = [
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 let voice = null;
-function loadVoice() {
-  const list = speechSynthesis.getVoices();
-  voice = list.find(v => /female|samantha|zira|karen|serena/i.test(v.name)) || list.find(v => v.lang.startsWith("en")) || null;
+const BEST = /natural|neural|online|aria|jenny|samantha|ava|allison|karen|serena|zira|google uk english female|google us english/i;
+
+function loadVoices() {
+  const list = speechSynthesis.getVoices().filter(v => v.lang.startsWith("en"));
+  const sel = $("voice-select");
+  sel.innerHTML = "";
+  list.forEach((v, i) => {
+    const o = document.createElement("option");
+    o.value = i;
+    o.textContent = `${v.name} (${v.lang})`;
+    sel.appendChild(o);
+  });
+  const best = list.findIndex(v => BEST.test(v.name));
+  sel.value = best >= 0 ? best : 0;
+  voice = list[sel.value] || null;
+  sel.onchange = () => { voice = list[sel.value]; };
 }
-if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
 function say(text) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   if (voice) u.voice = voice;
-  u.pitch = 1.25;
-  u.rate = 0.92;
+  u.pitch = Number($("pitch").value);
+  u.rate = Number($("rate").value);
   speechSynthesis.speak(u);
 }
+$("test-voice").onclick = () => say("Hi baby. Come sit down, let's learn something today.");
 
 // ================= HELPERS =================
-const $ = id => document.getElementById(id);
 function show(name) {
   ["setup", "notes", "quiz", "result"].forEach(s => $(s).classList.toggle("hidden", s !== name));
   window.scrollTo(0, 0);
@@ -135,7 +151,7 @@ function showNote() {
   setOptional($("note-img"), n.image, (el, v) => { el.src = v; el.onerror = () => el.classList.add("hidden"); });
   setOptional($("note-code"), n.code, (el, v) => el.textContent = v);
   setOptional($("note-demo"), n.demo, (el, v) => el.srcdoc = v);
-  setOptional($("note-tip"), n.tip, (el, v) => el.textContent = "Mommy tip: " + v);
+  setOptional($("note-tip"), n.tip, (el, v) => el.textContent = "Tip: " + v);
 
   $("note-prev").disabled = noteIdx === 0;
   $("note-next").textContent = noteIdx === lesson.notes.length - 1 ? "Start quiz" : "Next";
