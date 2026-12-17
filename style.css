@@ -42,3 +42,8 @@ pre { background:#241a3d; color:#f6e9ff; padding:14px; border-radius:12px; overf
 .score { font-size:3rem; font-weight:700; color:var(--pink-d); margin:0; }
 
 @media (prefers-reduced-motion:reduce) { .emoji.pop { animation:none; } }
+
+details { margin-top:18px; background:#fff; border:2px solid var(--line); border-radius:12px; padding:10px 14px; }
+summary { cursor:pointer; font-weight:600; }
+select { display:block; width:100%; padding:10px; margin-top:4px; font:inherit; border:2px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+input[type=range] { padding:0; border:0; }
