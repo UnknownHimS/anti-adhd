@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mommy Study Sim</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- YouTube strip (always on top) -->
+  <div id="video-bar" class="hidden">
+    <iframe id="yt" title="Video" allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <button id="toggle-video" class="small">Hide video</button>
+  </div>
+
+  <main>
+    <!-- 1. SETUP -->
+    <section id="setup" class="screen">
+      <h1>Mommy Study Sim</h1>
+      <p class="muted">Paste your lesson, I'll read it to you, then quiz you.</p>
+
+      <div class="box">
+        <h2>Step 1: get a lesson from AI</h2>
+        <p class="muted">Copy this prompt, paste it into any AI, change the topic.</p>
+        <label>Topic <input id="topic" value="HTML basics"></label>
+        <label>Notes <input id="n-notes" type="number" value="15" min="3" max="40"></label>
+        <label>Quiz questions <input id="n-quiz" type="number" value="15" min="3" max="40"></label>
+        <button id="copy-prompt">Copy AI prompt</button>
+      </div>
+
+      <div class="box">
+        <h2>Step 2: paste the JSON</h2>
+        <textarea id="json-input" rows="8" placeholder='Paste the AI answer here...'></textarea>
+        <label>YouTube link (optional) <input id="yt-url" placeholder="https://youtube.com/watch?v=..."></label>
+        <button id="start">Start lesson</button>
+        <p id="error" class="error"></p>
+      </div>
+    </section>
+
+    <!-- 2. NOTES -->
+    <section id="notes" class="screen hidden">
+      <p class="progress" id="note-progress"></p>
+      <h2 id="note-title"></h2>
+      <p id="note-text" class="big"></p>
+      <div class="row">
+        <button id="note-prev" class="ghost">Back</button>
+        <button id="note-read">Read to me</button>
+        <button id="note-next">Next</button>
+      </div>
+      <label class="check"><input type="checkbox" id="auto-read" checked> Auto-read each note</label>
+    </section>
+
+    <!-- 3. QUIZ -->
+    <section id="quiz" class="screen hidden">
+      <p class="progress" id="quiz-progress"></p>
+      <h2 id="q-text"></h2>
+      <div id="q-options"></div>
+      <p id="q-feedback" class="feedback"></p>
+      <button id="q-next" class="hidden">Next question</button>
+    </section>
+
+    <!-- 4. RESULT -->
+    <section id="result" class="screen hidden">
+      <h2>Done</h2>
+      <p id="score" class="score"></p>
+      <p id="verdict" class="big"></p>
+      <div class="row">
+        <button id="retry">Retry quiz</button>
+        <button id="restart" class="ghost">New lesson</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+  </html>
+  
