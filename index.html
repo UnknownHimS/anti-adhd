@@ -7,61 +7,51 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- YouTube strip (always on top) -->
-  <div id="video-bar" class="hidden">
-    <iframe id="yt" title="Video" allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-    <button id="toggle-video" class="small">Hide video</button>
-  </div>
+  <div id="video-bar" class="hidden"><iframe id="yt" title="Video" allowfullscreen></iframe></div>
 
   <main>
-    <!-- 1. SETUP -->
-    <section id="setup" class="screen">
+    <!-- SETUP -->
+    <section id="setup">
       <h1>Mommy Study Sim</h1>
-      <p class="muted">Paste your lesson, I'll read it to you, then quiz you.</p>
 
-      <div class="box">
-        <h2>Step 1: get a lesson from AI</h2>
-        <p class="muted">Copy this prompt, paste it into any AI, change the topic.</p>
-        <label>Topic <input id="topic" value="HTML basics"></label>
-        <label>Notes <input id="n-notes" type="number" value="15" min="3" max="40"></label>
-        <label>Quiz questions <input id="n-quiz" type="number" value="15" min="3" max="40"></label>
-        <button id="copy-prompt">Copy AI prompt</button>
-      </div>
+      <p>1. Copy this, paste it to any AI, and change the topic.</p>
+      <button id="copy-prompt">Copy prompt</button>
 
-      <div class="box">
-        <h2>Step 2: paste the JSON</h2>
-        <textarea id="json-input" rows="8" placeholder='Paste the AI answer here...'></textarea>
-        <label>YouTube link (optional) <input id="yt-url" placeholder="https://youtube.com/watch?v=..."></label>
-        <button id="start">Start lesson</button>
-        <p id="error" class="error"></p>
-      </div>
+      <p>2. Paste the AI's answer here.</p>
+      <textarea id="json-input" rows="9" placeholder="Paste here..."></textarea>
+      <input id="yt-url" placeholder="YouTube link (optional)">
+      <button id="start">Start</button>
+      <p id="error" class="error"></p>
     </section>
 
-    <!-- 2. NOTES -->
-    <section id="notes" class="screen hidden">
-      <p class="progress" id="note-progress"></p>
+    <!-- NOTES -->
+    <section id="notes" class="hidden">
+      <p id="note-progress" class="muted"></p>
+      <div id="note-emoji" class="emoji"></div>
       <h2 id="note-title"></h2>
+      <img id="note-img" class="hidden" alt="">
       <p id="note-text" class="big"></p>
+      <pre id="note-code" class="hidden"></pre>
+      <iframe id="note-demo" class="hidden" sandbox="" title="Demo"></iframe>
+      <p id="note-tip" class="tip hidden"></p>
       <div class="row">
         <button id="note-prev" class="ghost">Back</button>
         <button id="note-read">Read to me</button>
         <button id="note-next">Next</button>
       </div>
-      <label class="check"><input type="checkbox" id="auto-read" checked> Auto-read each note</label>
     </section>
 
-    <!-- 3. QUIZ -->
-    <section id="quiz" class="screen hidden">
-      <p class="progress" id="quiz-progress"></p>
+    <!-- QUIZ -->
+    <section id="quiz" class="hidden">
+      <p id="quiz-progress" class="muted"></p>
       <h2 id="q-text"></h2>
       <div id="q-options"></div>
       <p id="q-feedback" class="feedback"></p>
-      <button id="q-next" class="hidden">Next question</button>
+      <button id="q-next" class="hidden">Next</button>
     </section>
 
-    <!-- 4. RESULT -->
-    <section id="result" class="screen hidden">
-      <h2>Done</h2>
+    <!-- RESULT -->
+    <section id="result" class="hidden">
       <p id="score" class="score"></p>
       <p id="verdict" class="big"></p>
       <div class="row">
@@ -73,5 +63,4 @@
 
   <script src="script.js"></script>
 </body>
-  </html>
-  
+</html>
