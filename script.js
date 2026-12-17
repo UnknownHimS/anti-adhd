@@ -51,35 +51,49 @@ const verdicts = [
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 let voice = null;
-const BEST = /natural|neural|online|aria|jenny|samantha|ava|allison|karen|serena|zira|google uk english female|google us english/i;
+let allVoices = [];
+const BEST = /natural|neural|online|aria|jenny|samantha|ava|allison|karen|serena|zira|female/i;
 
 function loadVoices() {
-  const list = speechSynthesis.getVoices().filter(v => v.lang.startsWith("en"));
+  allVoices = speechSynthesis.getVoices();
+  // English first, then the rest
+  allVoices.sort((a, b) => (b.lang.startsWith("en") ? 1 : 0) - (a.lang.startsWith("en") ? 1 : 0));
   const sel = $("voice-select");
   sel.innerHTML = "";
-  list.forEach((v, i) => {
+  allVoices.forEach((v, i) => {
     const o = document.createElement("option");
     o.value = i;
     o.textContent = `${v.name} (${v.lang})`;
     sel.appendChild(o);
   });
-  const best = list.findIndex(v => BEST.test(v.name));
+  $("voice-count").textContent = allVoices.length
+    ? `${allVoices.length} voices found on this device.`
+    : "No voices found yet. Tap Test voice, or try Chrome/Edge/Safari.";
+  const best = allVoices.findIndex(v => v.lang.startsWith("en") && BEST.test(v.name));
   sel.value = best >= 0 ? best : 0;
-  voice = list[sel.value] || null;
-  sel.onchange = () => { voice = list[sel.value]; };
+  voice = allVoices[sel.value] || null;
 }
-if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+if ("speechSynthesis" in window) {
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+  setTimeout(loadVoices, 600); // some phones load voices late
+}
+$("voice-select").onchange = () => {
+  voice = allVoices[$("voice-select").value];
+  say("Hi baby. Come sit down, let's learn something today.");
+};
 
 function say(text) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  if (voice) u.voice = voice;
+  if (voice) { u.voice = voice; u.lang = voice.lang; }
   u.pitch = Number($("pitch").value);
   u.rate = Number($("rate").value);
   speechSynthesis.speak(u);
 }
 $("test-voice").onclick = () => say("Hi baby. Come sit down, let's learn something today.");
+$("pitch").onchange = $("rate").onchange = () => say("Like this, sweetie?");
 
 // ================= HELPERS =================
 function show(name) {
@@ -222,3 +236,4 @@ function showResult() {
 }
 $("retry").onclick = startQuiz;
 $("restart").onclick = () => { speechSynthesis.cancel(); show("setup"); };
+      
