@@ -47,3 +47,5 @@ details { margin-top:18px; background:#fff; border:2px solid var(--line); border
 summary { cursor:pointer; font-weight:600; }
 select { display:block; width:100%; padding:10px; margin-top:4px; font:inherit; border:2px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
 input[type=range] { padding:0; border:0; }
+
+#note-visual, #q-visual { width:100%; aspect-ratio:16/9; border:0; border-radius:14px; background:#140d24; margin:6px 0; }
