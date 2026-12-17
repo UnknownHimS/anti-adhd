@@ -1,5 +1,5 @@
 // ================= THE FORMULA (copied by the button) =================
-const PROMPT = `Make me a study lesson. TOPIC: (write your topic here, e.g. HTML basics)
+const PROMPT = `Make me a study lesson. TOPIC: (write your topic here, e.g. algebra basics)
 
 Reply with ONLY valid JSON. No markdown, no extra words. Use exactly this shape:
 
@@ -13,12 +13,14 @@ Reply with ONLY valid JSON. No markdown, no extra words. Use exactly this shape:
       "image": "",
       "code": "",
       "demo": "",
+      "visual": "",
       "tip": "one short friendly tip"
     }
   ],
   "quiz": [
     {
       "question": "...",
+      "visual": "",
       "options": ["A", "B", "C", "D"],
       "answer": 0,
       "explain": "one sentence why"
@@ -30,13 +32,90 @@ Rules:
 - Make 15 notes and 15 quiz questions.
 - Explain like I'm a beginner with a short attention span.
 - "emoji": always fill it in. It pops up on screen.
-- "image": a direct image link ending in .jpg or .png. Leave "" if you are not sure it exists.
-- "code": an example to show as text (code, formula, or steps). Leave "" if not needed.
-- "demo": if the topic is HTML/CSS, put a tiny working HTML snippet here and it will run live. Otherwise "".
+- "image": a direct image link ending in .jpg or .png. Leave "" if not sure it exists.
+- "code": an example shown as text (code, formula, steps). "" if not needed.
+- "demo": for HTML/CSS topics, a tiny working HTML snippet that runs live. Otherwise "".
+- "visual": a small animated picture made with JavaScript. Use it for graphs, shapes, motion, physics, nature scenes, anything visual. Put the code on ONE line, use single quotes only inside it, no line breaks. Give a visual to at least half of the notes, and to quiz questions about graphs. "" if not needed.
 - "answer" is the position of the correct option, starting from 0.
-- The quiz may only test things taught in the notes.`;
+- The quiz may only test things taught in the notes.
 
-const $ = id => document.getElementById(id);
+How to write "visual" code. These helpers already exist:
+setup({xmin:-5,xmax:5,ymin:-5,ymax:5})  sets the graph window
+background('#140d24')  sets the background color
+dotmatrix(true)  optional, turns the picture into glowing retro dots
+animate(t => { ... })  REQUIRED. Draw everything inside it. t is seconds passed
+axes()  draws grid and axes
+plot(x => 2*x + 4, '#ff7a9c')  draws a function
+dot(x, y, color, radius)
+line(x1, y1, x2, y2, color)
+label('text', x, y, color, size)
+For free drawing use g (a normal canvas 2D context), W and H (640 wide, 360 tall).
+Use bright colors on the dark background.
+
+Example of a visual value:
+setup({xmin:-5,xmax:5,ymin:-4,ymax:12});animate(t => {axes();plot(x => 2*x+4,'#ff7a9c');dot(Math.sin(t)*3,2*Math.sin(t)*3+4,'#ffe66d',10);label('y = 2x + 4',-4.5,10,'#fff',22);});`;
+
+// ================= VISUAL RUNNER (runs inside a safe sandbox) =================
+const VISUAL_LIB = `
+const cv=document.getElementById('c'),out=cv.getContext('2d');
+const W=cv.width=640,H=cv.height=360;
+const scene=document.createElement('canvas');scene.width=W;scene.height=H;
+const g=scene.getContext('2d');
+const small=document.createElement('canvas');
+let view={xmin:-5,xmax:5,ymin:-5,ymax:5},bg='#140d24',cell=0,loop=null;
+function setup(v){Object.assign(view,v);}
+function background(c){bg=c;}
+function dotmatrix(on,size){cell=on===false?0:(size||5);}
+function animate(f){loop=f;}
+const X=x=>(x-view.xmin)/(view.xmax-view.xmin)*W;
+const Y=y=>H-(y-view.ymin)/(view.ymax-view.ymin)*H;
+function line(a,b,c,d,col,w){g.strokeStyle=col||'#fff';g.lineWidth=w||2;g.beginPath();g.moveTo(X(a),Y(b));g.lineTo(X(c),Y(d));g.stroke();}
+function dot(x,y,col,r){g.fillStyle=col||'#fff';g.beginPath();g.arc(X(x),Y(y),r||6,0,7);g.fill();}
+function label(s,x,y,col,size){g.fillStyle=col||'#fff';g.font=(size||18)+'px sans-serif';g.fillText(s,X(x),Y(y));}
+function axes(){
+  for(let i=Math.ceil(view.xmin);i<=view.xmax;i++)line(i,view.ymin,i,view.ymax,'rgba(255,255,255,.15)',1);
+  for(let i=Math.ceil(view.ymin);i<=view.ymax;i++)line(view.xmin,i,view.xmax,i,'rgba(255,255,255,.15)',1);
+  line(view.xmin,0,view.xmax,0,'#fff',2);line(0,view.ymin,0,view.ymax,'#fff',2);
+}
+function plot(f,col,w){
+  g.strokeStyle=col||'#ff7a9c';g.lineWidth=w||3;g.beginPath();let on=false;
+  for(let px=0;px<=W;px+=2){
+    const x=view.xmin+px/W*(view.xmax-view.xmin);let y;
+    try{y=f(x);}catch(e){y=NaN;}
+    if(!isFinite(y)){on=false;continue;}
+    if(on)g.lineTo(px,Y(y));else g.moveTo(px,Y(y));
+    on=true;
+  }
+  g.stroke();
+}
+function render(ms){
+  g.clearRect(0,0,W,H);g.fillStyle=bg;g.fillRect(0,0,W,H);
+  if(loop)loop(ms/1000);
+  if(!cell){out.drawImage(scene,0,0);return;}
+  const w=Math.floor(W/cell),h=Math.floor(H/cell);
+  if(small.width!==w)small.width=w;
+  if(small.height!==h)small.height=h;
+  const sc=small.getContext('2d');sc.drawImage(scene,0,0,w,h);
+  const d=sc.getImageData(0,0,w,h).data;
+  out.fillStyle='#0b0716';out.fillRect(0,0,W,H);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const k=(j*w+i)*4;
+    out.fillStyle='rgb('+d[k]+','+d[k+1]+','+d[k+2]+')';
+    out.beginPath();out.arc(i*cell+cell/2,j*cell+cell/2,cell*0.42,0,7);out.fill();
+  }
+}
+function fail(m){document.body.innerHTML='<p style="color:#f88;font:14px sans-serif;padding:10px">Visual error: '+m+'</p>';}
+window.onerror=function(m){fail(m);};
+function tick(ms){try{render(ms);}catch(e){fail(e.message);return;}requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+`;
+
+function showVisual(el, code) {
+  if (!code) { el.classList.add("hidden"); el.srcdoc = ""; return; }
+  el.srcdoc = '<body style="margin:0;background:#140d24"><canvas id="c" style="width:100%;display:block"></canvas>'
+    + '<script>' + VISUAL_LIB + '<\/script><script>' + String(code).replace(/<\/script/gi, "") + '<\/script>';
+  el.classList.remove("hidden");
+}
 
 // ================= MOMMY VOICE =================
 const praise = ["That's my smart baby!", "See? I knew you had it.", "Correct, sweetie. Proud of you.", "Yes! Gold star for you.", "Look at you go, honey."];
@@ -162,6 +241,7 @@ function showNote() {
   void em.offsetWidth;
   em.classList.add("pop");
 
+  showVisual($("note-visual"), n.visual);
   setOptional($("note-img"), n.image, (el, v) => { el.src = v; el.onerror = () => el.classList.add("hidden"); });
   setOptional($("note-code"), n.code, (el, v) => el.textContent = v);
   setOptional($("note-demo"), n.demo, (el, v) => el.srcdoc = v);
@@ -193,6 +273,7 @@ function showQuestion() {
   const q = lesson.quiz[qIdx];
   $("quiz-progress").textContent = `Question ${qIdx + 1} of ${lesson.quiz.length}`;
   $("q-text").textContent = q.question;
+  showVisual($("q-visual"), q.visual);
   $("q-feedback").textContent = "";
   $("q-feedback").className = "feedback";
   $("q-next").classList.add("hidden");
@@ -236,4 +317,3 @@ function showResult() {
 }
 $("retry").onclick = startQuiz;
 $("restart").onclick = () => { speechSynthesis.cancel(); show("setup"); };
-      
